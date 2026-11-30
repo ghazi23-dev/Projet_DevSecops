@@ -1,0 +1,14 @@
+# Ce qui n'est JAMAIS envoye a Docker pendant le build
+# (plus rapide + evite d'embarquer des fichiers sensibles dans l'image)
+.git
+.github
+target
+rapport
+.env
+*.env
+.idea
+.vscode
+*.iml
+*.md
+Dockerfile
+.dockerignore
