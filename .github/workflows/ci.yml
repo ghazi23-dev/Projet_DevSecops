@@ -17,6 +17,9 @@ jobs:
   secrets-scan:
     name: Gitleaks (secrets)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write    # lire les commits d'une PR et y commenter la fuite detectee
     steps:
       - name: Checkout du code (historique complet)
         uses: actions/checkout@v7
