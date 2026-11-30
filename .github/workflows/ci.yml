@@ -13,8 +13,25 @@ permissions:
   contents: read
 
 jobs:
+  # ETAPE 1 : detection de secrets (tokens, mots de passe, cles API) dans l'historique Git
+  secrets-scan:
+    name: Gitleaks (secrets)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout du code (historique complet)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0      # tout l'historique : un secret supprime reste dans les anciens commits
+
+      - name: Scan Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # ETAPE 2 : build + tests (ne demarre QUE si aucun secret n'a ete trouve)
   build-test:
     name: Build & Tests
+    needs: secrets-scan       # dependance : porte de securite avant le build
     runs-on: ubuntu-latest    # machine virtuelle neuve fournie par GitHub
     steps:
       # 1. Recuperer le code du depot sur la machine

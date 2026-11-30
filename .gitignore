@@ -12,3 +12,6 @@ target/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Captures du rapport (contiennent des infos perso : barre de favoris...)
+rapport/
