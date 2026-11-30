@@ -1,0 +1,14 @@
+# Build Maven (regenere a chaque build, ne se commite pas)
+target/
+
+# Secrets locaux : ne JAMAIS commiter
+.env
+*.env
+!.env.example
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
