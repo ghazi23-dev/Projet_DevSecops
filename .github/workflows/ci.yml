@@ -27,7 +27,7 @@ jobs:
           fetch-depth: 0      # tout l'historique : un secret supprime reste dans les anciens commits
 
       - name: Scan Gitleaks
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
