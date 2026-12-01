@@ -1,0 +1,37 @@
+# Dependabot : verifie chaque semaine si une nouvelle version (souvent un correctif de securite)
+# existe, et ouvre automatiquement une Pull Request. Cette PR passe par TOUT le pipeline
+# (Gitleaks, tests, SonarCloud, Trivy) avant de pouvoir etre fusionnee.
+version: 2
+updates:
+  # Dependances Java (pom.xml)
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+
+  # Images de base du Dockerfile (maven, eclipse-temurin)
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(docker)"
+
+  # Images de la stack de supervision (prometheus, grafana)
+  - package-ecosystem: docker-compose
+    directory: /monitoring
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(monitoring)"
+
+  # Actions GitHub : Dependabot met a jour les SHA epingles ET le commentaire de version
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(ci)"
