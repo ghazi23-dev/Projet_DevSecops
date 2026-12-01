@@ -67,7 +67,22 @@ jobs:
           -Dsonar.projectKey=${{ secrets.SONAR_PROJECT_KEY }}
           -Dsonar.qualitygate.wait=true
 
-      # 5. Conserver les rapports (tests + couverture) comme preuves telechargeables
+      # 5. SCA : Trivy cherche des CVE connues dans les dependances declarees dans pom.xml.
+      #    Place APRES mvn verify : le cache Maven (~/.m2) est rempli, Trivy n'a pas besoin
+      #    d'interroger Maven Central (sinon risque d'erreur 429 Too Many Requests).
+      - name: Trivy - dependances Maven (SCA)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_OFFLINE_SCAN: true
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true      # on ne bloque que sur les failles qui ONT un correctif
+          exit-code: '1'            # 1 = le pipeline echoue si une faille est trouvee
+
+      # 6. Conserver les rapports (tests + couverture) comme preuves telechargeables
       - name: Publier les rapports
         if: always()          # meme si les tests echouent (pour voir pourquoi)
         uses: actions/upload-artifact@v7
@@ -76,3 +91,77 @@ jobs:
           path: |
             target/surefire-reports/
             target/site/jacoco/
+
+  # ETAPE 3 : image Docker -> scan Trivy -> smoke test -> publication sur Docker Hub
+  docker:
+    name: Docker, Trivy & Push
+    needs: build-test         # on ne construit l'image que si le code a passe toutes les portes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write  # envoyer le rapport Trivy dans l'onglet "Security" de GitHub
+    env:
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/securetask-api
+    steps:
+      - name: Checkout du code
+        uses: actions/checkout@v7
+
+      # 1. Construire l'image (Dockerfile multi-stage), taguee avec le SHA du commit + "latest"
+      #    Le tag SHA permet de savoir EXACTEMENT quel commit tourne dans chaque image (tracabilite)
+      - name: Build de l'image Docker
+        run: docker build -t "$IMAGE:${{ github.sha }}" -t "$IMAGE:latest" .
+
+      # 2. Rapport Trivy au format SARIF (sans bloquer) -> visible dans l'onglet Security de GitHub
+      - name: Trivy - image (rapport SARIF)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}:${{ github.sha }}
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          format: sarif
+          output: trivy-image.sarif
+          exit-code: '0'
+
+      - name: Publier le rapport dans GitHub Security
+        if: always()
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image
+
+      # 3. PORTE DE SECURITE : CVE CRITICAL/HIGH corrigeable dans l'image (OS + librairies) = STOP
+      - name: Trivy - image (porte de securite)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}:${{ github.sha }}
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          format: table
+          exit-code: '1'
+
+      # 4. Smoke test : le conteneur demarre-t-il et l'API repond-elle vraiment ?
+      - name: Smoke test du conteneur
+        run: |
+          docker run -d --name app -p 8080:8080 "$IMAGE:${{ github.sha }}"
+          for _ in $(seq 1 30); do
+            if curl -sf http://localhost:8080/actuator/health; then
+              echo; echo "Application UP"
+              curl -sf http://localhost:8080/api/tasks && echo && exit 0
+            fi
+            sleep 2
+          done
+          echo "Le conteneur ne repond pas :"; docker logs app; exit 1
+
+      # 5. Publication : UNIQUEMENT sur un push vers main (jamais depuis une Pull Request)
+      - name: Connexion a Docker Hub
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Push de l'image sur Docker Hub
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: docker push --all-tags "$IMAGE"
