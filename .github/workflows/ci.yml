@@ -106,7 +106,9 @@ jobs:
       contents: read
       security-events: write  # envoyer le rapport Trivy dans l'onglet "Security" de GitHub
     env:
-      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/securetask-api
+      # Repli "ci" : les PR Dependabot n'ont pas acces aux secrets Docker Hub (et n'en ont pas besoin :
+      # elles ne publient jamais). L'image est quand meme construite, scannee et testee.
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME || 'ci' }}/securetask-api
     steps:
       - name: Checkout du code
         uses: actions/checkout@v7
