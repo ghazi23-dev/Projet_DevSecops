@@ -24,6 +24,8 @@
         <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
         <!-- SonarCloud : l'organisation, la cle projet et le jeton viennent des secrets GitHub -->
         <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+        <!-- demo/ contient un FAUX jeton pour la demonstration Gitleaks : hors analyse Sonar -->
+        <sonar.exclusions>demo/**</sonar.exclusions>
     </properties>
 
     <dependencies>
