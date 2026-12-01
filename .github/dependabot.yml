@@ -19,6 +19,13 @@ updates:
       interval: weekly
     commit-message:
       prefix: "chore(docker)"
+    # Le projet reste en Java 17 (LTS) partout : changer de version majeure de Java est une
+    # decision humaine (tests, compatibilite), pas une mise a jour automatique.
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: ["version-update:semver-major"]   # 17 -> 25 : non
+      - dependency-name: maven
+        versions: [">= 3.10"]                           # les tags 3.10+ embarquent un autre JDK
 
   # Images de la stack de supervision (prometheus, grafana)
   - package-ecosystem: docker-compose
