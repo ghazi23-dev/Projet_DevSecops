@@ -7,7 +7,7 @@
 # =====================================================================
 
 # ---------- ETAPE 1 : BUILD ----------
-FROM maven:3.9-eclipse-temurin-17 AS build
+FROM maven:3.9-eclipse-temurin-26 AS build
 WORKDIR /app
 
 # On copie d'abord UNIQUEMENT le pom.xml et on telecharge les dependances.
