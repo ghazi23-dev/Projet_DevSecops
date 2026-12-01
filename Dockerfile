@@ -25,8 +25,12 @@ RUN mvn -B -q package -DskipTests
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
 
-# Securite : on cree un utilisateur sans privileges (jamais root dans un conteneur)
-RUN addgroup -S app && adduser -S app -G app
+# Securite 1 : appliquer les correctifs de securite du systeme Alpine.
+# L'image officielle peut avoir du retard sur les correctifs (ex : CVE-2026-124709 OpenSSL
+# detectee par Trivy). --no-cache : pas de cache apk laisse dans l'image.
+# Securite 2 : un utilisateur sans privileges (jamais root dans un conteneur)
+RUN apk upgrade --no-cache \
+ && addgroup -S app && adduser -S app -G app
 
 # On recupere SEULEMENT le JAR depuis l'etape de build
 COPY --from=build /app/target/securetask-api.jar app.jar
