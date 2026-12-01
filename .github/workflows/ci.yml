@@ -59,12 +59,17 @@ jobs:
       # 4. Analyse statique (SAST + qualite + couverture) puis ATTENTE du verdict de la Quality Gate
       #    qualitygate.wait=true : si la Quality Gate echoue, le pipeline echoue (sinon Sonar ne bloque rien)
       - name: Analyse SonarCloud + Quality Gate
+        # Les secrets passent par des variables d'environnement, JAMAIS ${{ secrets.X }} dans "run:"
+        # (regle Sonar githubactions:S7636 : ${{ }} est colle tel quel dans le script avant execution
+        #  -> risque d'injection de commande et secret ecrit en clair dans le script genere)
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}   # lu automatiquement par le scanner, masque dans les logs
+          SONAR_ORGANIZATION: ${{ secrets.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY: ${{ secrets.SONAR_PROJECT_KEY }}
         run: >
           mvn -B sonar:sonar
-          -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
-          -Dsonar.projectKey=${{ secrets.SONAR_PROJECT_KEY }}
+          -Dsonar.organization="$SONAR_ORGANIZATION"
+          -Dsonar.projectKey="$SONAR_PROJECT_KEY"
           -Dsonar.qualitygate.wait=true
 
       # 5. SCA : Trivy cherche des CVE connues dans les dependances declarees dans pom.xml.
