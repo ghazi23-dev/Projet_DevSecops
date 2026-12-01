@@ -22,7 +22,7 @@ COPY src ./src
 RUN mvn -B -q package -DskipTests
 
 # ---------- ETAPE 2 : RUNTIME ----------
-FROM eclipse-temurin:17-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 
 # Securite 1 : appliquer les correctifs de securite du systeme Alpine.
