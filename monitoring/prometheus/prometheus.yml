@@ -1,0 +1,18 @@
+global:
+  scrape_interval: 15s        # toutes les 15 s, Prometheus vient lire les metriques
+  evaluation_interval: 15s    # toutes les 15 s, il evalue les regles d'alerte
+
+rule_files:
+  - /etc/prometheus/alert-rules.yml
+
+scrape_configs:
+  # L'API SecureTask : "app" = nom du service dans docker-compose (DNS interne du reseau Docker)
+  - job_name: securetask-api
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["app:8080"]
+
+  # Prometheus se surveille lui-meme
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

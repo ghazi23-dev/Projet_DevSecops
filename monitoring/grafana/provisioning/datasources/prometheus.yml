@@ -1,0 +1,11 @@
+# Provisioning "as code" : Grafana cree cette source de donnees au demarrage (aucun clic manuel)
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090     # nom du service Docker, pas localhost
+    isDefault: true
+    editable: false

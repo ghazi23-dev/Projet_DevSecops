@@ -1,0 +1,36 @@
+groups:
+  - name: securetask-api
+    rules:
+      # L'application ne repond plus a Prometheus depuis 1 minute
+      - alert: SecureTaskApiDown
+        expr: up{job="securetask-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SecureTask API est injoignable"
+          description: "Prometheus n'arrive plus a lire /actuator/prometheus depuis plus d'1 minute."
+
+      # Plus de 5 % des requetes HTTP finissent en erreur serveur (5xx) sur 5 minutes
+      - alert: SecureTaskHighErrorRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{job="securetask-api", status=~"5.."}[5m]))
+            / sum(rate(http_server_requests_seconds_count{job="securetask-api"}[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Taux d'erreurs 5xx eleve sur SecureTask API"
+          description: "Plus de 5 % des requetes echouent avec une erreur serveur."
+
+      # Le tas memoire de la JVM est rempli a plus de 90 %
+      - alert: SecureTaskHighHeapUsage
+        expr: |
+          sum(jvm_memory_used_bytes{job="securetask-api", area="heap"})
+            / sum(jvm_memory_max_bytes{job="securetask-api", area="heap"}) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Memoire JVM presque pleine"
+          description: "Le heap de la JVM depasse 90 % depuis 5 minutes."

@@ -1,0 +1,64 @@
+# =====================================================================
+# Stack de supervision (TP4) : application + Prometheus + Grafana
+#   Lancement :  cd monitoring  ->  docker compose up -d
+#   API        : http://localhost:8080/api/tasks
+#   Prometheus : http://localhost:9090
+#   Grafana    : http://localhost:3001   (identifiants dans le fichier .env)
+# =====================================================================
+services:
+
+  # L'application : l'image construite, scannee et publiee par le pipeline CI/CD
+  app:
+    image: ${APP_IMAGE:-ghazi24/securetask-api:latest}
+    container_name: securetask-api
+    ports:
+      - "8080:8080"
+    networks:
+      - monitoring
+    restart: unless-stopped
+
+  # Prometheus : vient RECUPERER (pull) les metriques de l'app toutes les 15 s
+  prometheus:
+    image: prom/prometheus:v3.16.0            # version figee = deploiement reproductible
+    container_name: prometheus
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro
+      - prometheus-data:/prometheus             # l'historique survit au redemarrage
+    ports:
+      - "9090:9090"
+    depends_on:
+      - app
+    networks:
+      - monitoring
+    restart: unless-stopped
+
+  # Grafana : tableaux de bord. Source de donnees + dashboard charges AUTOMATIQUEMENT
+  grafana:
+    image: grafana/grafana:13.3.2
+    container_name: grafana
+    environment:
+      # Identifiants lus depuis .env (jamais commite) - pas de admin/admin en dur comme dans le TP4
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:?definir GRAFANA_ADMIN_USER dans .env}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?definir GRAFANA_ADMIN_PASSWORD dans .env}
+      - GF_USERS_ALLOW_SIGN_UP=false            # personne ne peut se creer un compte
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3001:3000"                             # Grafana ecoute sur 3000 DANS le conteneur, 3001 sur le PC
+    depends_on:
+      - prometheus
+    networks:
+      - monitoring
+    restart: unless-stopped
+
+networks:
+  monitoring:
+    driver: bridge
+
+volumes:
+  prometheus-data:
+  grafana-data:
