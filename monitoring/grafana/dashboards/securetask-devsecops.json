@@ -248,7 +248,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"securetask-api\", status=~\"5..\"}[5m])) or vector(0)) / clamp_min(sum(rate(http_server_requests_seconds_count{job=\"securetask-api\", uri!~\"/actuator.*\"}[5m])), 1e-9)",
+          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"securetask-api\", status=~\"5..\"}[5m])) or vector(0)) / clamp_min(sum(rate(http_server_requests_seconds_count{job=\"securetask-api\", uri!~\"/actuator.*\"}[5m])) or vector(0), 1e-9)",
           "legendFormat": "",
           "refId": "A",
           "range": true
@@ -317,7 +317,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(sum(rate(http_server_requests_seconds_sum{job=\"securetask-api\", uri!~\"/actuator.*\"}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count{job=\"securetask-api\", uri!~\"/actuator.*\"}[5m])), 1e-9))",
+          "expr": "(sum(rate(http_server_requests_seconds_sum{job=\"securetask-api\", uri!~\"/actuator.*\"}[5m])) or vector(0)) / clamp_min(sum(rate(http_server_requests_seconds_count{job=\"securetask-api\", uri!~\"/actuator.*\"}[5m])) or vector(0), 1e-9)",
           "legendFormat": "",
           "refId": "A",
           "range": true
