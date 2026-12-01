@@ -24,8 +24,10 @@ updates:
     ignore:
       - dependency-name: eclipse-temurin
         update-types: ["version-update:semver-major"]   # 17 -> 25 : non
+      # Image de BUILD uniquement (jetee par le multi-stage, jamais livree, non scannee par Trivy) :
+      # Dependabot ne sait pas conserver le suffixe "-eclipse-temurin-17" de ses tags
+      # (il proposait temurin-26 et 27), donc on l'ignore et on la met a jour a la main.
       - dependency-name: maven
-        versions: [">= 3.10"]                           # les tags 3.10+ embarquent un autre JDK
 
   # Images de la stack de supervision (prometheus, grafana)
   - package-ecosystem: docker-compose
