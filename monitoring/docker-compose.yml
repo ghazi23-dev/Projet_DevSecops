@@ -35,7 +35,7 @@ services:
 
   # Grafana : tableaux de bord. Source de donnees + dashboard charges AUTOMATIQUEMENT
   grafana:
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.0
     container_name: grafana
     environment:
       # Identifiants lus depuis .env (jamais commite) - pas de admin/admin en dur comme dans le TP4
