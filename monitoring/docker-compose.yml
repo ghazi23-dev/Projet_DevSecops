@@ -19,7 +19,7 @@ services:
 
   # Prometheus : vient RECUPERER (pull) les metriques de l'app toutes les 15 s
   prometheus:
-    image: prom/prometheus:v3.16.0            # version figee = deploiement reproductible
+    image: prom/prometheus:v3.17.0            # version figee = deploiement reproductible
     container_name: prometheus
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
